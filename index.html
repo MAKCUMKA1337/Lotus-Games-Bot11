@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LOTUS GAME</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #07060d;
+      --surface: #141221;
+      --surface-2: #1e1a30;
+      --gold: #ffd452;
+      --gold-2: #ff9d1c;
+      --purple: #8f3cff;
+      --text: #ffffff;
+      --muted: #a69ec4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: radial-gradient(circle at 50% -10%, #2b1754 0%, var(--bg) 55%);
+      color: var(--text); min-height: 100vh; overflow-x: hidden;
+    }
+
+    /* Live Fullscreen Splash */
+    #splash {
+      position: fixed; inset: 0; z-index: 999;
+      background: radial-gradient(circle at 50% 42%, #3a196e 0%, #07060d 74%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    #splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .lotus-ring {
+      width: 124px; height: 124px; position: relative;
+      display: flex; align-items: center; justify-content: center;
+      animation: pulseLotus 2s ease-in-out infinite;
+    }
+    .lotus-petal {
+      position: absolute; width: 40px; height: 76px; bottom: 22px;
+      border-radius: 50% 50% 22% 22%;
+      background: linear-gradient(180deg, #ff7ae5 0%, #8f3cff 72%, #3d1275 100%);
+      transform-origin: bottom center;
+      box-shadow: 0 0 26px rgba(185, 79, 255, 0.55);
+    }
+    .lotus-petal.a { transform: rotate(0deg); }
+    .lotus-petal.b { transform: rotate(38deg); background: linear-gradient(180deg, #ffe98a, #ff9d1c); }
+    .lotus-petal.c { transform: rotate(-38deg); background: linear-gradient(180deg, #ffe98a, #ff9d1c); }
+    .lotus-petal.d { transform: rotate(74deg); opacity: 0.75; }
+    .lotus-petal.e { transform: rotate(-74deg); opacity: 0.75; }
+    .splash-logo {
+      margin-top: 20px; font-size: 36px; font-weight: 900; letter-spacing: 3px;
+      background: linear-gradient(90deg, #fff0a8, #ffd452, #ff7ae5, #ffd452);
+      background-size: 200% auto;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      animation: slideGrad 2.4s linear infinite;
+    }
+    .splash-tag { margin-top: 6px; font-size: 12px; color: var(--muted); letter-spacing: 2px; }
+    @keyframes pulseLotus { 0%,100% { transform: scale(1) translateY(0); } 50% { transform: scale(1.08) translateY(-5px); } }
+    @keyframes slideGrad { to { background-position: 200% center; } }
+
+    /* Top Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px;
+      background: rgba(16, 14, 26, 0.94); backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .left-brand { display: flex; align-items: center; gap: 8px; }
+    .logo-home-btn {
+      background: none; border: none; cursor: pointer;
+      font-size: 19px; font-weight: 900; letter-spacing: 0.6px; color: #ffffff;
+    }
+    .lvl-chip {
+      font-size: 12px; font-weight: 800; color: var(--gold);
+      background: var(--surface-2); padding: 3px 8px; border-radius: 999px; cursor: pointer;
+    }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .bal-box {
+      display: flex; align-items: center; gap: 8px;
+      background: #0d0b16; border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 999px; padding: 4px 6px 4px 12px; font-weight: 800; font-size: 13px;
+    }
+    .plus-btn {
+      width: 26px; height: 26px; border-radius: 50%; border: none;
+      background: #ffffff; color: #0b0914; font-weight: 900; font-size: 17px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .avatar-circle {
+      width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--gold);
+      background: linear-gradient(135deg, var(--purple), var(--gold)); color: #090711;
+      font-weight: 900; font-size: 14px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .container { padding: 12px 12px 108px; max-width: 680px; margin: 0 auto; }
+
+    /* Cup Banner */
+    .cup-banner {
+      border-radius: 16px; padding: 14px 16px; margin-bottom: 10px;
+      background: linear-gradient(90deg, #27154d 0%, #6d28d9 52%, #4c1d95 100%);
+      border: 1px solid rgba(255, 212, 82, 0.25);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .cup-tag {
+      background: var(--gold); color: #161024; font-size: 10px; font-weight: 900;
+      padding: 3px 9px; border-radius: 999px; display: inline-block; margin-bottom: 4px;
+    }
+    .cup-title { font-size: 20px; font-weight: 900; letter-spacing: 0.5px; }
+
+    /* Two compact win cards */
+    .win-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .win-card {
+      background: var(--surface); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px; padding: 8px 10px;
+      display: flex; justify-content: space-between; align-items: center; font-size: 11px;
+    }
+
+    /* Two main tiles: PVP & RAID */
+    .main-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .pvp-box {
+      border-radius: 18px; padding: 16px 14px; min-height: 126px;
+      background: linear-gradient(135deg, #2538e8 0%, #7b2cbf 100%);
+      border: 2px solid #f4b427; display: flex; flex-direction: column; justify-content: flex-end; cursor: pointer;
+    }
+    .raid-box {
+      border-radius: 18px; padding: 16px 14px; min-height: 126px;
+      background: linear-gradient(135deg, #dc1f36 0%, #9b111e 100%);
+      border: 2px solid #f4b427; display: flex; flex-direction: column; justify-content: flex-end; cursor: pointer;
+    }
+    .yellow-badge {
+      align-self: flex-start; background: var(--gold); color: #140f22;
+      font-size: 10px; font-weight: 900; padding: 3px 8px; border-radius: 999px; margin-bottom: 6px;
+    }
+
+    /* Cashback & Level Bonuses Banner */
+    .level-banner {
+      border-radius: 16px; padding: 14px 16px; margin-bottom: 12px;
+      background: linear-gradient(90deg, #8b2fc9 0%, #5b21b6 60%, #3b0764 100%);
+      border: 1px solid rgba(255,255,255,0.18); cursor: pointer;
+      display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 15px;
+    }
+
+    /* Recent Row */
+    .recent-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 15px; font-weight: 800; }
+    .recent-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+    .recent-pill {
+      flex: 0 0 auto; background: var(--surface); border: 1px solid rgba(255,255,255,0.1);
+      color: #fff; border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+
+    /* Pink Cases Banner */
+    .pink-cases {
+      border-radius: 18px; padding: 18px 16px; margin-bottom: 12px; cursor: pointer;
+      background: linear-gradient(90deg, #c2467c 0%, #e4639a 100%);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .white-subpill {
+      display: inline-block; margin-top: 6px; background: #ffffff; color: #171226;
+      font-size: 11px; font-weight: 900; padding: 4px 10px; border-radius: 999px;
+    }
+
+    .card { background: var(--surface); border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .case-card {
+      background: var(--surface-2); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .btn { width: 100%; border: none; border-radius: 12px; padding: 10px 12px; font-weight: 800; font-size: 12px; cursor: pointer; }
+    .btn-gold { background: linear-gradient(90deg, #ffe270, var(--gold-2)); color: #140e24; }
+    .btn-dark { background: #292442; color: #fff; border: 1px solid rgba(255,255,255,0.12); }
+
+    .vip-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); margin-bottom: 6px; font-size: 12px; }
+    .vip-row.active { border: 1px solid var(--gold); background: rgba(255, 212, 82, 0.14); }
+
+    /* Floating Green Bottom Dock */
+    .dock-wrap { position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 60; display: flex; justify-content: center; pointer-events: none; }
+    .dock {
+      pointer-events: auto; width: 100%; max-width: 640px;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+      background: linear-gradient(180deg, #1ca34e 0%, #117335 100%);
+      border: 2px solid rgba(255,255,255,0.25);
+      border-radius: 26px; padding: 6px 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+    }
+    .dock-btn {
+      background: none; border: none; color: rgba(255,255,255,0.9);
+      font-size: 11px; font-weight: 800; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; border-radius: 16px;
+    }
+    .dock-btn.active { background: rgba(255,255,255,0.22); color: #fff; }
+
+    /* Modal */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 90; display: none; align-items: center; justify-content: center; padding: 14px; }
+    .modal-bg.open { display: flex; }
+    .modal-card { width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto; background: var(--surface); border: 1px solid rgba(255,212,82,0.35); border-radius: 20px; padding: 16px; }
+    .res-box { margin-top: 10px; padding: 10px; border-radius: 12px; font-size: 12px; font-weight: 700; display: none; }
+    .res-box.show { display: block; }
+    .res-box.ok { background: rgba(20,184,102,0.16); color: #5ef2a8; border: 1px solid rgba(20,184,102,0.4); }
+    .res-box.no { background: rgba(230,57,70,0.16); color: #ff8590; border: 1px solid rgba(230,57,70,0.4); }
+    input.inp { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16); background: var(--surface-2); color: #fff; font-weight: 700; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div id="splash">
+    <div class="lotus-ring">
+      <div class="lotus-petal d"></div><div class="lotus-petal e"></div><div class="lotus-petal b"></div><div class="lotus-petal c"></div><div class="lotus-petal a"></div>
+    </div>
+    <div class="splash-logo">LOTUS GAME</div>
+    <div class="splash-tag">LOTUS • 15 CASES • 10 LEVELS</div>
+  </div>
+
+  <div class="topbar">
+    <div class="left-brand">
+      <button class="logo-home-btn" onclick="goTab('home')">LOTUS GAME</button>
+      <span class="lvl-chip" id="topLvl" onclick="goTab('vip')">🪷 80</span>
+    </div>
+    <div class="header-right">
+      <div class="bal-box">
+        <span id="hdrBal">10.00</span>
+        <button class="plus-btn" onclick="goTab('balance')">+</button>
+      </div>
+      <button class="avatar-circle" id="hdrAvatar" onclick="openProfile()">L</button>
+    </div>
+  </div>
+
+  <div class="container" id="view"></div>
+
+  <div class="modal-bg" id="profileModal" onclick="if(event.target===this) closeProfile()">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3>👤 Профиль</h3>
+        <button class="btn btn-dark" style="width:auto; padding:6px 10px;" onclick="closeProfile()">✕</button>
+      </div>
+      <div id="profileInfo" class="card" style="background:var(--surface-2);"></div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <button class="btn btn-gold" onclick="closeProfile(); goTab('balance');">💳 Кошелёк</button>
+        <button class="btn btn-dark" onclick="openHistory()">📜 История пополнений</button>
+      </div>
+      <button class="btn btn-dark" onclick="window.open('https://t.me/lotus_game_support', '_blank')">🛠 Поддержка</button>
+      <div id="historyList" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <div class="dock-wrap">
+    <div class="dock">
+      <button class="dock-btn active" data-t="home" onclick="goTab('home')">🪷<span>Главная</span></button>
+      <button class="dock-btn" data-t="upgrade" onclick="goTab('upgrade')">⚡<span>Апгрейд</span></button>
+      <button class="dock-btn" data-t="cases" onclick="goTab('cases')">📦<span>Кейсы</span></button>
+      <button class="dock-btn" data-t="roulette" onclick="goTab('roulette')">🎡<span>Рулетка</span></button>
+      <button class="dock-btn" data-t="games" onclick="goTab('games')">🎮<span>Игры</span></button>
+    </div>
+  </div>
+
+  <script>
+    const WIN_RATE = 0.37;
+    const LEVELS_10 = [
+      { lvl: 1, name: "Lotus Seed", minDep: 0, cb: 1.0, perk: "Базовый кэшбэк" },
+      { lvl: 2, name: "Water Dew", minDep: 5, cb: 2.0, perk: "+2% кэшбэк" },
+      { lvl: 3, name: "Pink Bud", minDep: 15, cb: 3.5, perk: "Бонус на апгрейд" },
+      { lvl: 4, name: "Silver Petal", minDep: 35, cb: 5.0, perk: "Ускоренный вывод" },
+      { lvl: 5, name: "Golden Bloom", minDep: 75, cb: 6.5, perk: "Еженедельный бонус" },
+      { lvl: 6, name: "Jade Temple", minDep: 150, cb: 8.0, perk: "Повышенный лимит" },
+      { lvl: 7, name: "Royal Lotus", minDep: 300, cb: 10.0, perk: "VIP-дроп недели" },
+      { lvl: 8, name: "Sacred Crown", minDep: 600, cb: 12.0, perk: "Приоритетная поддержка" },
+      { lvl: 9, name: "Celestial Pond", minDep: 1200, cb: 14.0, perk: "Подарочный кейс" },
+      { lvl: 10, name: "Emperor Lotus", minDep: 2500, cb: 17.0, perk: "Макс. кэшбэк 17%" }
+    ];
+    const CASES = [
+      { id: 1, name: "Free Daily", price: 0, tag: "FREE", kind: "free", drop: [0.05, 0.1, 0.25, 0.5, 1.0] },
+      { id: 2, name: "За подписку на канал", price: 0, tag: "CHANNEL", kind: "free", drop: [0.1, 0.25, 0.5, 1.0, 2.0] },
+      { id: 3, name: "За подписку на чат", price: 0, tag: "CHAT", kind: "free", drop: [0.1, 0.25, 0.5, 1.0, 2.0] },
+      { id: 4, name: "Поделись с другом", price: 0, tag: "SHARE", kind: "free", drop: [0.15, 0.3, 0.75, 1.5, 3.0] },
+      { id: 5, name: "За пополнение от 3 TON", price: 0, tag: "3+ TON", kind: "dep3", drop: [1.0, 2.0, 3.5, 5.0, 10.0] },
+      { id: 6, name: "Sprout", price: 1, tag: "1 TON", kind: "paid", drop: [0.3, 0.7, 1.2, 2.2, 4.5] },
+      { id: 7, name: "Amber Mist", price: 2.5, tag: "2.5 TON", kind: "paid", drop: [0.8, 1.8, 3.0, 5.5, 11.0] },
+      { id: 8, name: "Neon Lagoon", price: 5, tag: "5 TON", kind: "paid", drop: [1.5, 3.5, 6.0, 11.5, 22.0] },
+      { id: 9, name: "Velvet Petal", price: 10, tag: "10 TON", kind: "paid", drop: [3.0, 7.0, 12.0, 24.0, 45.0] },
+      { id: 10, name: "Crystal Pond", price: 20, tag: "20 TON", kind: "paid", drop: [6.0, 14.0, 25.0, 48.0, 90.0] },
+      { id: 11, name: "Silk Lantern", price: 35, tag: "35 TON", kind: "paid", drop: [10.0, 25.0, 44.0, 85.0, 160.0] },
+      { id: 12, name: "Obsidian Lotus", price: 50, tag: "50 TON", kind: "paid", drop: [15.0, 36.0, 62.0, 120.0, 230.0] },
+      { id: 13, name: "Astral Blossom", price: 100, tag: "100 TON", kind: "paid", drop: [30.0, 72.0, 125.0, 240.0, 460.0] },
+      { id: 14, name: "Imperial Dragon", price: 200, tag: "200 TON", kind: "paid", drop: [60.0, 145.0, 250.0, 480.0, 920.0] },
+      { id: 15, name: "Sovereign Lotus", price: 500, tag: "500 TON", kind: "paid", drop: [150.0, 360.0, 620.0, 1200.0, 2300.0] }
+    ];
+    const app = { tab: "home", bal: 10.0, depTotal: 0.0, logs: [{ title: "Стартовый баланс", delta: "+10.00 TON" }] };
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready(); tg.expand();
+      const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+      if (u && u.first_name) document.getElementById("hdrAvatar").textContent = u.first_name[0].toUpperCase();
+    }
+    setTimeout(() => document.getElementById("splash").classList.add("hidden"), 1250);
+    function currentLevel() {
+      let cur = LEVELS_10[0];
+      for (const item of LEVELS_10) if (app.depTotal >= item.minDep) cur = item;
+      return cur;
+    }
+    function refreshHeader() {
+      const lvl = currentLevel();
+      document.getElementById("hdrBal").textContent = `${app.bal.toFixed(2)}`;
+      document.getElementById("topLvl").textContent = `🪷 ${lvl.lvl}`;
+    }
+    function addLog(title, delta, isDeposit = false) {
+      app.bal = Math.max(0, +(app.bal + delta).toFixed(4));
+      if (isDeposit && delta > 0) app.depTotal = +(app.depTotal + delta).toFixed(4);
+      const sign = delta >= 0 ? "+" : "";
+      app.logs.unshift({ title, delta: `${sign}${delta.toFixed(2)} TON` });
+      refreshHeader();
+    }
+    function winRoll() { return Math.random() < WIN_RATE; }
+    function goTab(tab) {
+      app.tab = tab;
+      document.querySelectorAll(".dock-btn").forEach(b => b.classList.toggle("active", b.dataset.t === tab));
+      renderView();
+    }
+    function renderView() {
+      refreshHeader();
+      const lvl = currentLevel();
+      const box = document.getElementById("view");
+      if (app.tab === "home") {
+        box.innerHTML = `
+          <div class="cup-banner">
+            <div>
+              <span class="cup-tag">ТУРНИР ЗАВЕРШЁН</span>
+              <div class="cup-title">КУБОК ЛОТОСА</div>
+            </div>
+            <div style="font-size:30px;">🪷</div>
+          </div>
+          <div class="win-row">
+            <div class="win-card">
+              <div><b>freaked0out</b><div style="color:var(--muted);">Lotus Dice</div></div>
+              <div style="text-align:right; color:var(--gold);"><b>⚡ ИКС ДНЯ<br>x437</b></div>
+            </div>
+            <div class="win-card">
+              <div><b>user_7177436...</b><div style="color:var(--muted);">Upgrade</div></div>
+              <div style="text-align:right; color:#7aa8ff;"><b>🏆 ЗАНОС ДНЯ<br>+360.26</b></div>
+            </div>
+          </div>
+          <div class="main-tiles">
+            <div class="pvp-box" onclick="goTab('roulette')">
+              <span class="yellow-badge">БЕЗ КОМИССИИ</span>
+              <div style="font-size:20px; font-weight:900;">PVP</div>
+            </div>
+            <div class="raid-box" onclick="goTab('upgrade')">
+              <span class="yellow-badge">NEW</span>
+              <div style="font-size:20px; font-weight:900;">RAID</div>
+              <span class="yellow-badge" style="margin-top:4px; margin-bottom:0;">👥 5</span>
+            </div>
+          </div>
+          <div class="level-banner" onclick="goTab('vip')">
+            <span style="font-size:22px;">🎁</span>
+            <span>КЭШБЭК И БОНУСЫ ЗА УРОВЕНЬ</span>
+          </div>
+          <div class="recent-hdr"><span>Недавнее</span><span style="color:var(--muted);">›</span></div>
+          <div class="recent-list">
+            <button class="recent-pill" onclick="goTab('cases')">Case$</button>
+            <button class="recent-pill" onclick="goTab('games')">Crypt</button>
+            <button class="recent-pill" onclick="goTab('games')">Olymp</button>
+            <button class="recent-pill" onclick="goTab('games')">Dice</button>
+            <button class="recent-pill" onclick="goTab('roulette')">Roulette</button>
+          </div>
+          <div class="pink-cases" onclick="goTab('cases')">
+            <div style="font-size:20px; font-weight:900;">КЕЙСЫ LOTUS</div>
+            <span class="white-subpill">15 КЕЙСОВ</span>
+          </div>
+        `;
+      } else if (app.tab === "vip") {
+        box.innerHTML = `
+          <div class="card">
+            <h3 style="margin-bottom:8px;">🏆 10 уровней профиля (текущий: ${lvl.lvl} • ${lvl.cb}% кэшбэк)</h3>
+            ${LEVELS_10.map(x => `<div class="vip-row ${x.lvl === lvl.lvl ? "active" : ""}"><span><b>Ур. ${x.lvl}</b> ${x.name} (от ${x.minDep} TON)</span><span style="color:var(--gold);"><b>${x.cb}%</b> • ${x.perk}</span></div>`).join("")}
+          </div>
+        `;
+      } else if (app.tab === "games") {
+        box.innerHTML = `<div class="card"><h3 style="margin-bottom:8px;">🎮 Игры LOTUS (шанс 37%, x2.0)</h3><input id="gBet" class="inp" type="number" step="0.1" min="0.1" value="1.0" /><div class="grid-2"><button class="btn btn-gold" onclick="playGame('Dice')">🎲 Lotus Dice</button><button class="btn btn-dark" onclick="playGame('Crash')">🚀 Lotus Crash</button></div><div id="gRes" class="res-box"></div></div>`;
+      } else if (app.tab === "balance") {
+        box.innerHTML = `<div class="card"><h3 style="margin-bottom:8px;">💰 Баланс и пополнение</h3><div style="font-size:13px; color:var(--muted); margin-bottom:10px;">Баланс: <b style="color:#fff;">${app.bal.toFixed(2)} TON</b> • Депозитов: <b style="color:#fff;">${app.depTotal.toFixed(2)} TON</b></div><div class="grid-2"><button class="btn btn-gold" onclick="topUp(3)">+ Деп 3 TON (кейс #5)</button><button class="btn btn-dark" onclick="topUp(15)">+ Деп 15 TON</button></div><div id="bRes" class="res-box"></div></div>`;
+      } else if (app.tab === "cases") {
+        box.innerHTML = `<div class="card"><h3 style="margin-bottom:8px;">📦 15 Кейсов LOTUS</h3><div class="grid-2">${CASES.map(c => `<div class="case-card"><div><span class="cup-tag">${c.tag}</span><div style="font-size:13px; font-weight:800;">#${c.id} ${c.name}</div><div style="font-size:11px; color:var(--muted);">${c.drop[0]}–${c.drop[c.drop.length-1]} TON</div></div><button class="btn ${c.price === 0 ? "btn-gold" : "btn-dark"}" onclick="openCaseItem(${c.id})">${c.price === 0 ? "Открыть бесплатно" : `${c.price} TON`}</button></div>`).join("")}</div><div id="cRes" class="res-box"></div></div>`;
+      } else if (app.tab === "roulette") {
+        box.innerHTML = `<div class="card"><h3 style="margin-bottom:8px;">🎡 Рулетка (шанс 37%, x2.0)</h3><input id="rBet" class="inp" type="number" step="0.1" min="0.1" value="1.0" /><button class="btn btn-gold" onclick="spinWheel()">Крутить рулетку</button><div id="rRes" class="res-box"></div></div>`;
+      } else if (app.tab === "upgrade") {
+        box.innerHTML = `<div class="card"><h3 style="margin-bottom:8px;">⚡ Апгрейд (шанс 37%, x2.5)</h3><input id="uBet" class="inp" type="number" step="0.1" min="0.1" value="1.0" /><button class="btn btn-gold" onclick="doUpgrade()">Запустить апгрейд</button><div id="uRes" class="res-box"></div></div>`;
+      }
+    }
+    function showBox(id, msg, ok) { const el = document.getElementById(id); if (!el) return; el.textContent = msg; el.className = `res-box show ${ok ? "ok" : "no"}`; }
+    function playGame(label) {
+      const bet = parseFloat(document.getElementById("gBet").value);
+      if (isNaN(bet) || bet <= 0 || bet > app.bal) return showBox("gRes", "Проверьте ставку или баланс", false);
+      addLog(label, -bet);
+      if (winRoll()) { const win = +(bet * 2).toFixed(4); addLog(`${label} WIN`, win); showBox("gRes", `Выигрыш в ${label}: +${win.toFixed(2)} TON!`, true); }
+      else showBox("gRes", `Проигрыш в ${label}. Попробуйте ещё!`, false);
+    }
+    function spinWheel() {
+      const bet = parseFloat(document.getElementById("rBet").value);
+      if (isNaN(bet) || bet <= 0 || bet > app.bal) return showBox("rRes", "Проверьте ставку или баланс", false);
+      addLog("Рулетка", -bet);
+      if (winRoll()) { const win = +(bet * 2).toFixed(4); addLog("Рулетка WIN", win); showBox("rRes", `Выигрыш в рулетке: +${win.toFixed(2)} TON!`, true); }
+      else showBox("rRes", "Мимо выигрышного сектора.", false);
+    }
+    function doUpgrade() {
+      const bet = parseFloat(document.getElementById("uBet").value);
+      if (isNaN(bet) || bet <= 0 || bet > app.bal) return showBox("uRes", "Проверьте ставку или баланс", false);
+      addLog("Апгрейд", -bet);
+      if (winRoll()) { const win = +(bet * 2.5).toFixed(4); addLog("Апгрейд WIN", win); showBox("uRes", `Апгрейд успешен (x2.5): +${win.toFixed(2)} TON!`, true); }
+      else showBox("uRes", "Апгрейд не удался.", false);
+    }
+    function topUp(amt) { addLog("Пополнение баланса", amt, true); showBox("bRes", `Баланс пополнен на +${amt.toFixed(2)} TON`, true); }
+    function openCaseItem(id) {
+      const c = CASES.find(x => x.id === id); if (!c) return;
+      if (c.kind === "dep3" && app.depTotal < 3) return showBox("cRes", "Нужен депозит от 3 TON для кейса #5.", false);
+      if (c.price > 0) { if (app.bal < c.price) return showBox("cRes", "Недостаточно TON на балансе.", false); addLog(`Кейс #${c.id}`, -c.price); }
+      const prize = winRoll() ? c.drop[c.drop.length - 1] : c.drop[Math.floor(Math.random() * (c.drop.length - 1))];
+      addLog(`Дроп кейс #${c.id}`, prize); showBox("cRes", `Кейс #${c.id} (${c.name}): +${prize.toFixed(2)} TON!`, true);
+    }
+    function openProfile() {
+      const lvl = currentLevel();
+      document.getElementById("profileInfo").innerHTML = `<div><b>Баланс:</b> ${app.bal.toFixed(2)} TON</div><div><b>Уровень:</b> ${lvl.lvl} / 10 (${lvl.name})</div><div><b>Кэшбэк:</b> ${lvl.cb}%</div><div><b>Пополнено всего:</b> ${app.depTotal.toFixed(2)} TON</div>`;
+      document.getElementById("historyList").innerHTML = ""; document.getElementById("profileModal").classList.add("open");
+    }
+    function closeProfile() { document.getElementById("profileModal").classList.remove("open"); }
+    function openHistory() { document.getElementById("historyList").innerHTML = app.logs.slice(0, 10).map(l => `<div class="vip-row"><span>${l.title}</span><b>${l.delta}</b></div>`).join(""); }
+    renderView();
+  </script>
+</body>
+</html>
